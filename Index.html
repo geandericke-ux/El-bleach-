@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>PROJECT SOUL — Rebirth</title>
+<style>
+:root{--gold:#d7b65c;--gold2:#f2d98b;--panel:rgba(10,13,22,.94);--line:rgba(215,182,92,.65);--muted:#aeb4c3}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b12;color:#f4f2ec;font-family:Inter,Arial,sans-serif}canvas{display:block}
+#ui{position:fixed;inset:0;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;box-shadow:0 12px 35px #0008;backdrop-filter:blur(8px)}
+#brand{position:absolute;left:14px;top:12px;padding:12px 14px;width:230px}
+#brand h1{font-size:17px;letter-spacing:4px;color:var(--gold2);margin:0 0 8px}
+.small{font-size:11px;color:var(--muted);letter-spacing:1px}
+.statline{display:flex;justify-content:space-between;font-size:12px;margin-top:7px}
+.bar{height:7px;background:#292e3b;border-radius:10px;overflow:hidden;margin-top:4px}
+.fill{height:100%;width:100%;background:linear-gradient(90deg,#a9323d,#ed6c72)}
+#xpbar{background:linear-gradient(90deg,#92702a,#f0d47d)}
+#identity{font-size:12px;color:#e8d69e;line-height:1.5;margin-top:8px}
+#location{position:absolute;right:15px;top:14px;font-size:11px;letter-spacing:2px;color:#f0d47d;text-shadow:0 2px 6px #000}
+#prompt{position:absolute;left:50%;top:19%;transform:translateX(-50%);font-size:13px;font-weight:700;letter-spacing:2px;color:#ffe39a;text-shadow:0 2px 8px #000;text-align:center;max-width:90vw}
+#actions{position:absolute;right:14px;bottom:16px;display:grid;grid-template-columns:repeat(2,minmax(68px,82px));gap:7px;pointer-events:auto}
+button{font:700 10px Arial;letter-spacing:.5px;color:#f5dfa0;background:linear-gradient(145deg,#303440,#121722);border:1px solid #b9974b;border-radius:9px;padding:11px 6px;cursor:pointer;min-height:39px}
+button:active{transform:scale(.96);filter:brightness(1.3)}
+button:disabled{opacity:.35;cursor:not-allowed}
+#interact{position:absolute;left:50%;bottom:19px;transform:translateX(-50%);min-width:118px;pointer-events:auto}
+#stick{position:absolute;left:18px;bottom:18px;width:124px;height:124px;border-radius:50%;border:1px solid #ffffff50;background:#10182788;pointer-events:auto;touch-action:none}
+#nub{position:absolute;width:46px;height:46px;border-radius:50%;left:38px;top:38px;background:#d7b65c99;border:1px solid #ffe39a}
+#dialog{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(440px,92vw);max-height:78vh;overflow:auto;padding:18px;pointer-events:auto}
+#dialog h2{color:var(--gold2);font-size:17px;letter-spacing:2px;margin:0 0 9px}
+#dialog p{font-size:13px;line-height:1.55;color:#d8dce5;white-space:pre-line}
+#choices{display:grid;gap:8px;margin:12px 0}
+.choice{text-align:left;padding:12px;font-size:12px}
+#close{width:100%;margin-top:5px}
+#quick{position:absolute;left:14px;bottom:16px;display:flex;gap:7px;pointer-events:auto}
+#quick button{font-size:9px;padding:9px 10px}
+#help{position:absolute;left:14px;bottom:155px;font-size:10px;color:#d3d7df;text-shadow:0 1px 5px #000}
+#mobileLook{position:absolute;right:0;bottom:0;width:55%;height:55%;pointer-events:auto;touch-action:none}
+#toast{position:absolute;left:50%;top:29%;transform:translateX(-50%);color:#ffe39a;font-weight:bold;font-size:13px;text-align:center;text-shadow:0 2px 8px #000;max-width:90vw}
+#cardBadge{display:none;position:absolute;left:50%;top:12px;transform:translateX(-50%);pointer-events:auto}
+#cardBadge button{font-size:11px;padding:12px 16px}
+@media(min-width:850px){#stick,#help{display:none}#actions{grid-template-columns:repeat(3,82px)}}
+</style>
+</head>
+<body>
+<div id="ui">
+ <section id="brand" class="panel">
+  <h1>PROJECT SOUL</h1>
+  <div class="small">REBIRTH • BUILD 0.4</div>
+  <div class="statline"><b id="race">HUMANO</b><b>LV <span id="level">1</span></b></div>
+  <div class="small">VIDA</div><div class="bar"><div id="hpfill" class="fill"></div></div>
+  <div class="small">EXPERIÊNCIA</div><div class="bar"><div id="xpfill" class="fill" style="background:linear-gradient(90deg,#92702a,#f0d47d)"></div></div>
+  <div id="identity">Origem: Humano<br>Reputação: Neutra</div>
+  <div class="statline"><span>DINHEIRO</span><b id="money">0</b></div>
+ </section>
+ <div id="location">KARAKURA • CENTRO</div>
+ <div id="prompt"></div><div id="toast"></div>
+ <div id="cardBadge"><button id="abilityBtn">✦ HABILIDADE DISPONÍVEL</button></div>
+ <div id="help">WASD mover • E interagir • Espaço atacar • Q esquivar • G forma</div>
+ <div id="stick"><div id="nub"></div></div>
+ <div id="mobileLook"></div>
+ <button id="interact">INTERAGIR</button>
+ <div id="quick">
+  <button id="statsBtn">ATRIBUTOS</button><button id="questBtn">MISSÕES</button><button id="mapBtn">MUNDOS</button>
+ </div>
+ <div id="actions">
+  <button id="attackBtn">ATACAR</button><button id="dashBtn">ESQUIVAR</button>
+  <button id="skill1">HABILIDADE 1</button><button id="skill2">HABILIDADE 2</button>
+  <button id="meditateBtn">MEDITAR</button><button id="formBtn">FORMA: G</button>
+ </div>
+ <div id="dialog" class="panel">
+  <h2 id="dlgTitle"></h2><p id="dlgText"></p><div id="choices"></div><button id="close">FECHAR</button>
+ </div>
+</div>
+<script type="module">
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const $=id=>document.getElementById(id);
+const saveKey='project_soul_rebirth_04';
+const defaults={name:'Soul',race:'Human',level:1,xp:0,hp:100,maxHp:100,money:40,stats:{Strength:1,Spirit:1,Vitality:1,Agility:1,Reiatsu:1},clan:'Sem clã',reputation:'Neutra',stage:'Human',shikai:null,form:false,awakened:false,skills:[],pending:0,mission:null,kills:0,chainRemoved:false,weapon:null,world:'Karakura',bossFlags:{},inventory:[],tutorial:true,hollowKills:0,progressPoints:0,huntProgress:0,fullbringHQ:false,apartment:false,formMastery:0};
+let data;try{data={...defaults,...JSON.parse(localStorage.getItem(saveKey)||'{}')};data.stats={...defaults.stats,...(data.stats||{})};data.bossFlags=data.bossFlags||{};}catch{data={...defaults};}
+function persist(){localStorage.setItem(saveKey,JSON.stringify(data));updateUI();}
+function toast(t){$('toast').textContent=t;clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').textContent='',2600);}
+function show(title,text,options=[]){$('dlgTitle').textContent=title;$('dlgText').textContent=text;$('choices').innerHTML='';options.forEach(o=>{const b=document.createElement('button');b.className='choice';b.textContent=o.label;b.onclick=()=>o.run();$('choices').appendChild(b);});$('dialog').style.display='block';}
+function close(){ $('dialog').style.display='none';}
+$('close').onclick=close;
+function updateUI(){
+ $('race').textContent=data.race.toUpperCase();$('level').textContent=data.level;
+ $('hpfill').style.width=(data.hp/data.maxHp*100)+'%';
+ $('xpfill').style.width=(data.xp/(data.level*100)*100)+'%';
+ $('money').textContent=data.money;
+ $('identity').innerHTML=`Origem: ${data.stage}<br>Clã: ${data.clan}<br>Forma: ${currentFormName()}${data.shikai?'<br>Zanpakutō: '+data.shikai:''}<br>Progresso: ${data.progressPoints||0} pts`;  
+ $('cardBadge').style.display=data.pending>0?'block':'none';
+ $('abilityBtn').textContent=`✦ HABILIDADE DISPONÍVEL (${data.pending})`;
+ $('formBtn').textContent=data.form?'DESATIVAR FORMA':'ATIVAR FORMA';
+}
+function currentFormName(){return data.awakened?({SoulReaper:data.bossFlags.bankai?'Bankai':'Shikai',Hollow:data.bossFlags.secondEtapa?'Segunda Etapa':data.bossFlags.resurrection?'Resurrection':'Forma Hollow',Quincy:data.bossFlags.vollstandig?'Vollständig':'Schrift',Fullbringer:data.bossFlags.twin?'Twin Soul':'Fullbring'}[data.race]||'Desperta'): 'Adormecida';}
+function addXP(n){data.xp+=n;while(data.xp>=data.level*100){data.xp-=data.level*100;data.level++;if(data.level%3===0)data.pending++;toast('LEVEL UP • NÍVEL '+data.level);}persist();}
+function rollShikai(){const n=Math.random()*100;return n<40?'Explosão':n<80?'Vento':n<89?'Flores':n<98?'Fogo':'Gelo';}
+function setRace(r,stage){data.race=r;data.stage=stage;data.reputation='Neutra';data.form=false;data.awakened=false;data.skills=[];data.pending=0;data.shikai=r==='SoulReaper'?rollShikai():null;data.chainRemoved=false;data.hp=data.maxHp;data.weapon=r==='Quincy'?'Arco espiritual':r==='Hollow'?'Garras':'Zanpakutō';data.tutorial=false;persist();rebuildPlayer();toast('CAMINHO DESBLOQUEADO: '+r.toUpperCase());}
+function chooseAbility(){
+ if(data.pending<=0)return;
+ const pool=abilityPools[data.race]||abilityPools.Human;
+ const options=[...pool].sort(()=>Math.random()-.5).slice(0,3);
+ show('ESCOLHA SUA HABILIDADE','Escolha apenas uma das três. As outras duas serão descartadas.',options.map(s=>({label:`${s.name} • ${s.type}\n${s.desc}`,run:()=>{if(!data.skills.some(x=>x.name===s.name))data.skills.push(s);data.pending--;persist();close();toast('HABILIDADE APRENDIDA: '+s.name);}})));
+}
+$('abilityBtn').onclick=chooseAbility;
+const abilityPools={
+ Human:[{name:'Soco Espiritual',type:'Físico',desc:'Golpe curto com impacto.'},{name:'Passo Rápido',type:'Mobilidade',desc:'Avanço rápido na direção atual.'},{name:'Pulso Vital',type:'Suporte',desc:'Recupera um pouco de vida.'}],
+ SoulReaper:[{name:'Corte Crescente',type:'Espada',desc:'Corte de energia à frente.'},{name:'Flash Step',type:'Mobilidade',desc:'Avanço veloz e evasivo.'},{name:'Kido: Bakudo',type:'Controle',desc:'Pulso espiritual que interrompe inimigos.'},{name:'Kido: Hado',type:'Energia',desc:'Projétil espiritual.'},{name:'Corte Ascendente',type:'Espada',desc:'Golpe vertical de curto alcance.'}],
+ Hollow:[{name:'Cero',type:'Energia',desc:'Disparo de energia concentrada.'},{name:'Garra Predadora',type:'Corpo a corpo',desc:'Sequência de golpes rápidos.'},{name:'Sonido',type:'Mobilidade',desc:'Deslocamento veloz.'},{name:'Rugido Hollow',type:'Área',desc:'Pulso que atinge inimigos próximos.'}],
+ Quincy:[{name:'Flecha Reishi',type:'Distância',desc:'Disparo espiritual.'},{name:'Hirenkyaku',type:'Mobilidade',desc:'Deslocamento rápido.'},{name:'Barreira Reishi',type:'Defesa',desc:'Reduz o dano recebido por instantes.'},{name:'Lança Espiritual',type:'Distância',desc:'Projétil perfurante.'}],
+ Fullbringer:[{name:'Bringer Light',type:'Mobilidade',desc:'Avanço explosivo.'},{name:'Objeto Manifestado',type:'Energia',desc:'Projétil espiritual.'},{name:'Ressonância',type:'Área',desc:'Onda de energia próxima.'},{name:'Fullbring Guard',type:'Defesa',desc:'Barreira temporária.'}]
+};
+
+const scene=new THREE.Scene();scene.background=new THREE.Color(0x8a9baa);scene.fog=new THREE.Fog(0x8a9baa,38,125);
+const camera=new THREE.PerspectiveCamera(68,innerWidth/innerHeight,.1,300);
+const renderer=new THREE.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.setPixelRatio(Math.min(devicePixelRatio,1.8));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;document.body.appendChild(renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdce8ff,0x37313b,1.8));
+const sun=new THREE.DirectionalLight(0xffe5bb,2.1);sun.position.set(-30,55,25);sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);scene.add(sun);
+const M=(c,r=.85)=>new THREE.MeshStandardMaterial({color:c,roughness:r});
+const mats={asphalt:M(0x292d34),sidewalk:M(0x777a7e),wall:M(0x9b968e),window:M(0x263e50,.3),dark:M(0x171c28),gold:M(0xd7b65c),white:M(0xe6e4dc),red:M(0x873e45),blue:M(0x385d85),green:M(0x42664c)};
+function cube(parent,w,h,d,material,x,y,z){const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);m.position.set(x,y,z);m.castShadow=true;m.receiveShadow=true;parent.add(m);return m;}
+const ground=cube(scene,200,.5,200,M(0x4a5053),0,-.35,0);
+cube(scene,17,.05,190,mats.asphalt,0,-.05,0);
+for(const x of [-10,10])cube(scene,3,.14,190,mats.sidewalk,x,.01,0);
+function makeBuilding(x,z,w,h,d,seed=0){
+ const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+ const palette=[0x777b83,0xaaa092,0x80756c,0x596575,0x9a8e7e];cube(g,w,h,d,M(palette[seed%palette.length]),0,h/2,0);
+ cube(g,w+.35,.35,d+.35,mats.dark,0,h+.15,0);
+ for(let y=1.7;y<h-1;y+=2.4)for(let xx=-w/2+1;xx<w/2-.5;xx+=1.8){
+  cube(g,.72,1.05,.08,mats.window,xx,y,d/2+.05);
+  cube(g,.8,.07,.1,mats.white,xx,y-.57,d/2+.08);
+ }
+ cube(g,w*.28,1.65,.12,mats.dark,0,.83,d/2+.08);
+}
+for(let i=0;i<7;i++)for(let j=0;j<9;j++){const x=(i-3)*14,z=(j-4)*18;if(Math.abs(x)>10)makeBuilding(x,z,7+(i%2),8+((i*7+j*3)%10),7,(i+j)%5);}
+for(let z=-85;z<90;z+=15){for(const x of [-11,11]){cube(scene,.16,4.3,.16,mats.dark,x,2.1,z);cube(scene,.9,.2,.9,mats.gold,x,4.3,z);}}
+for(let z=-80;z<85;z+=10)cube(scene,.14,.04,.14,mats.white,0,.04,z);
+
+const player=new THREE.Group();scene.add(player);const avatar=new THREE.Group();player.add(avatar);
+let bodyParts={},weaponGroup=new THREE.Group();
+function buildAvatar(){
+ while(avatar.children.length)avatar.remove(avatar.children[0]);
+ const skin=M(0xd2a47f),cloth=data.race==='Hollow'?M(0x34303d):data.race==='Quincy'?M(0x26384c):M(0x171a24);
+ cube(avatar,.9,1.2,.5,cloth,0,1.55,0);cube(avatar,.6,.62,.58,skin,0,2.48,0);cube(avatar,.68,.23,.64,M(0x20232c),0,2.82,0);
+ bodyParts.arms=[];bodyParts.legs=[];
+ for(const side of [-1,1]){const a=new THREE.Group();a.position.set(side*.62,2.02,0);avatar.add(a);cube(a,.27,.85,.27,cloth,0,-.4,0);cube(a,.24,.24,.24,skin,0,-.84,0);bodyParts.arms.push(a);
+ const l=new THREE.Group();l.position.set(side*.26,.95,0);avatar.add(l);cube(l,.34,.95,.38,cloth,0,-.43,0);bodyParts.legs.push(l);}
+ weaponGroup=new THREE.Group();bodyParts.arms[1].add(weaponGroup);weaponGroup.position.set(0,-.91,.12);rebuildWeapon();
+}
+function rebuildWeapon(){
+ while(weaponGroup.children.length)weaponGroup.remove(weaponGroup.children[0]);
+ if(data.race==='Quincy'){cube(weaponGroup,.08,1.3,.08,M(0xc6d8e8),0,-.55,0);cube(weaponGroup,.16,.18,.13,mats.gold,0,-.1,0);return;}
+ if(data.race==='Hollow'){cube(weaponGroup,.16,.65,.12,M(0xd8d5ca),0,-.28,0);return;}
+ cube(weaponGroup,.12,.3,.12,mats.dark,0,-.12,0);cube(weaponGroup,.4,.07,.14,mats.gold,0,-.32,0);
+ let c=data.form?({SoulReaper:0x8eddf1,Hollow:0xa8d5c4,Quincy:0x9fc8ff,Fullbringer:0xd9a4f2}[data.race]||0xd7b65c):0xdad9d2;
+ if(data.form && data.race==='SoulReaper'){
+  const blade=M(({Explosão:0xff7043,Vento:0x9ce8d7,Flores:0xf18bbd,Fogo:0xff8a24,Gelo:0x91e8ff}[data.shikai]||c),.32);
+  if(data.shikai==='Explosão'){cube(weaponGroup,.25,1.45,.15,blade,0,-.92,0);cube(weaponGroup,.48,.15,.2,mats.gold,0,-.35,0);}
+  else if(data.shikai==='Vento'){const b=cube(weaponGroup,.1,1.7,.07,blade,0,-.92,0);b.rotation.z=-.17;cube(weaponGroup,.3,.08,.12,blade,.13,-.7,0);}
+  else if(data.shikai==='Flores'){cube(weaponGroup,.09,1.2,.06,blade,0,-.82,0);for(let i=0;i<4;i++){const petal=cube(weaponGroup,.12,.55,.06,blade,Math.sin(i*1.57)*.18,-.8,Math.cos(i*1.57)*.1);petal.rotation.z=i*.55;}}
+  else if(data.shikai==='Fogo'){const b=cube(weaponGroup,.18,1.5,.12,blade,0,-.92,0);b.rotation.z=.09;cube(weaponGroup,.45,.12,.15,mats.gold,0,-.35,0);}
+  else{cube(weaponGroup,.24,1.45,.12,blade,0,-.9,0);for(let i=0;i<3;i++)cube(weaponGroup,.07,.38,.07,blade,(i-1)*.16,-1.62,.02);}
+ }else cube(weaponGroup,.11,data.form?1.5:1.2,.06,M(c,.35),0,data.form?-.95:-.82,0);
+}
+function rebuildPlayer(){buildAvatar();}
+buildAvatar();player.position.set(0,0,10);
+
+const actors=[];
+function npc(name,type,x,z,color,dialog){const g=new THREE.Group();scene.add(g);g.position.set(x,0,z);cube(g,.72,1.25,.48,M(color),0,1.3,0);cube(g,.55,.55,.55,M(0xd0a27d),0,2.2,0);cube(g,.62,.18,.62,M(0x24232b),0,2.5,0);const a={name,type,g,dialog};actors.push(a);return a;}
+npc('Kisuke Urahara','urahara',-4,1,0x4a594f,'Um visitante? Parece que você consegue enxergar o mundo espiritual.');
+npc('Shukuro Tsukishima','tsukishima',7,-4,0x45485d,'Olá, meu velho amigo. Estava esperando por você.');
+npc('Gunther','gunther',-8,-5,0x34465d,'Você parece possuir potencial espiritual. Já pensou em se juntar aos Quincies?');
+npc('Quadro de missões','board',4,5,0x8a713f,'Há trabalhos disponíveis para quem deseja ficar mais forte.');
+npc('Treinador','trainer',-8,7,0x4a4a50,'Treinar seus atributos é tão importante quanto aprender novas técnicas.');
+npc('Guia de mundos','portal',8,8,0x3b6671,'Posso levar você a outros territórios.');
+
+let mobs=[];
+function makeMob(type,x,z,boss=false){
+ const g=new THREE.Group();scene.add(g);const color=type==='Hollow'?0x292531:type==='Spirit'?0x4c9caa:type==='Reflection'?0x74538d:0x6b4850;
+ cube(g,boss?1.05:.8,boss?1.65:1.3,.55,M(color),0,boss?.85:.68,0);
+ cube(g,.62,.65,.58,M(type==='Hollow'?0xd9d7cf:0xb9c8d8),0,boss?1.95:1.65,0);
+ const eye=M(0xd64b4b);cube(g,.1,.1,.08,eye,-.16,boss?1.98:1.68,.3);cube(g,.1,.1,.08,eye,.16,boss?1.98:1.68,.3);
+ const mob={type,g,hp:boss?260:55,max:boss?260:55,boss,cd:0};mobs.push(mob);return mob;
+}
+function clearMobs(){mobs.forEach(m=>scene.remove(m.g));mobs=[];}
+makeMob('Hollow',-15,10);makeMob('Hollow',-19,14);
+function spawnWave(n){for(let i=0;i<n;i++){const a=Math.random()*Math.PI*2,r=10+Math.random()*6;makeMob('Hollow',player.position.x+Math.cos(a)*r,player.position.z+Math.sin(a)*r);}data.mission={kind:'Hollow Hunt',target:n,kills:0};persist();close();toast(`${n} Hollows apareceram na área de treino!`);}
+function nearest(range=3.4){let best=null,dist=range;for(const m of mobs){const d=m.g.position.distanceTo(player.position);if(d<dist){dist=d;best=m;}}return best;}
+function defeatMob(m){scene.remove(m.g);mobs=mobs.filter(x=>x!==m);addXP(m.boss?180:30);data.money+=m.boss?80:8;
+ if(data.race==='Hollow' && m.type==='Hollow'){data.hollowKills++;data.progressPoints+=2;hollowEvolutionCheck();}
+ if(data.race==='Quincy' && data.huntProgress>0 && m.type==='Hollow'){data.huntProgress++;if(data.huntProgress>=6){data.bossFlags.huntReady=true;toast('HUNT CONCLUÍDA • VOLTE AO QUADRO DE MISSÕES');}}
+ if(data.race==='SoulReaper' || data.race==='Fullbringer' || data.race==='Quincy')data.progressPoints+=2;
+ if(data.mission){data.mission.kills++;if(data.mission.kills>=data.mission.target){toast('MISSÃO CONCLUÍDA • RECOMPENSA RECEBIDA');data.money+=50;data.mission=null;}}
+ if(m.type==='Spirit'){data.awakened=true;data.bossFlags.shikai=true;data.form=false;persist();show('SHIKAI DESPERTADO','O espírito reconheceu sua determinação. Sua Zanpakutō despertou.',[{label:'ACEITAR',run:()=>{close();rebuildWeapon();}}]);}
+ if(m.type==='Harlock'){data.awakened=true;data.bossFlags.fullbring=true;data.formMastery=0;persist();toast('FULLBRING DESBLOQUEADO');}
+ if(m.type==='SchriftTrial'){data.awakened=true;data.bossFlags.schrift=true;persist();toast('SCHRIFT DESBLOQUEADO');}
+ if(m.type==='BankaiSpirit'){data.bossFlags.bankai=true;data.formMastery=0;persist();toast('BANKAI DESBLOQUEADO');}
+ if(m.type==='VollstandigTrial'){data.bossFlags.vollstandig=true;persist();toast('VOLLSTÄNDIG DESBLOQUEADO');}
+ if(m.type==='SecondEtapa'){data.bossFlags.secondEtapa=true;persist();toast('SEGUNDA ETAPA DESBLOQUEADA');}
+ if(m.type==='Reflection'){data.bossFlags.twin=true;persist();toast('TWIN SOUL DESBLOQUEADO');}
+ if(m.type==='QuincyTrial'){data.awakened=true;data.bossFlags.schrift=true;persist();toast('SCHRIFT DESBLOQUEADO');}
+ if(m.type==='HollowPrince'){data.awakened=true;data.bossFlags.resurrection=true;persist();toast('RESURRECTION DESBLOQUEADA');}
+}
+function damageMob(m,n){m.hp-=n;const dir=new THREE.Vector3().subVectors(m.g.position,player.position).normalize();m.g.position.addScaledVector(dir,.35);if(m.hp<=0)defeatMob(m);}
+function hollowEvolutionCheck(){
+ if(data.race!=='Hollow')return;
+ if(data.stage==='Hollow' && data.level>=5 && data.hollowKills>=5){data.stage='Menos';toast('EVOLUÇÃO HOLLOW • MENOS');}
+ else if(data.stage==='Menos' && data.level>=10 && data.hollowKills>=12){data.stage='Adjuchas';toast('EVOLUÇÃO HOLLOW • ADJUCHAS');}
+ else if(data.stage==='Adjuchas' && data.level>=18 && data.hollowKills>=25){data.stage='Vasto Lorde';toast('EVOLUÇÃO HOLLOW • VASTO LORDE');}
+ persist();
+}
+function startBoss(type,name){close();const b=makeMob(type,player.position.x+5,player.position.z-6,true);b.hp=type==='Spirit'?220:type==='Harlock'?260:300;b.max=b.hp;toast('DESAFIO INICIADO: '+name);}
+function attack(){const m=nearest(4.1);bodyParts.arms[1].rotation.x=-1.3;setTimeout(()=>{if(bodyParts.arms[1])bodyParts.arms[1].rotation.x=0},170);if(m)damageMob(m,22+data.stats.Strength*2);}
+function useSkill(index){const s=data.skills[index];if(!s){toast('Escolha habilidades ao subir de nível');return;}
+ if(s.name.includes('Pulso Vital')){data.hp=Math.min(data.maxHp,data.hp+28);persist();toast('VIDA RESTAURADA');return;}
+ if(s.name.includes('Barreira')||s.name.includes('Guard')){shieldUntil=performance.now()+4000;toast('DEFESA ATIVADA');return;}
+ if(s.name.includes('Passo')||s.name.includes('Flash')||s.name.includes('Sonido')||s.name.includes('Bringer')||s.name.includes('Hirenkyaku')){dash(7);return;}
+ const m=nearest(s.type==='Distância'||s.type==='Energia'?13:7);
+ if(m)damageMob(m,38+data.stats.Spirit*3);
+ pulse(player.position,data.race==='Hollow'?0x9ee4c5:data.race==='Quincy'?0x8ecbff:0x9eddf0);
+}
+let shieldUntil=0;
+function pulse(pos,color){const o=new THREE.Mesh(new THREE.SphereGeometry(.6,16,12),new THREE.MeshBasicMaterial({color,wireframe:true,transparent:true,opacity:.8}));o.position.copy(pos);o.position.y=1;scene.add(o);let n=0;const t=setInterval(()=>{o.scale.multiplyScalar(1.22);o.material.opacity-=.09;if(++n>9){clearInterval(t);scene.remove(o);}},35);}
+function dash(power=4){const a=player.rotation.y;player.position.x+=Math.sin(a)*power;player.position.z+=Math.cos(a)*power;pulse(player.position,0xd8bd72);}
+$('attackBtn').onclick=attack;$('skill1').onclick=()=>useSkill(0);$('skill2').onclick=()=>useSkill(1);$('dashBtn').onclick=()=>dash();
+function useForm(){if(!data.awakened){toast('Sua forma ainda não foi despertada');return;}data.form=!data.form;rebuildWeapon();persist();toast(data.form?currentFormName().toUpperCase()+' ATIVADO':'FORMA DESATIVADA');}
+$('formBtn').onclick=useForm;
+
+function dieAsHuman(){
+ if(data.race!=='Human')return;
+ data.stage='Lost Soul';data.race='Soul';data.hp=data.maxHp;data.chainRemoved=false;data.weapon=null;persist();rebuildPlayer();
+ show('VOCÊ MORREU','Seu corpo ficou para trás. Agora você existe como uma alma perdida. O que fará?',[
+ {label:'PROCURAR UM CAMINHO',run:()=>{close();toast('Encontre Urahara, Tsukishima ou Gunther.');}},
+ {label:'PUXAR A CORRENTE DA ALMA',run:()=>removeChain()}
+ ]);
+}
+function removeChain(){if(data.stage!=='Lost Soul'){toast('Você precisa ser uma alma perdida.');return;}data.chainRemoved=true;setRace('Hollow','Hollow recém-nascido');data.stage='Hollow';rebuildPlayer();show('A TRANSFORMAÇÃO','A corrente foi removida. Você se tornou um Hollow. Sua jornada de evolução começou.',[{label:'CONTINUAR',run:close}]);}
+function interactActor(a){
+ if(a.type==='urahara'){
+  if(data.race==='Human'){show('KISUKE URAHARA','Você ainda está vivo. Quando sua alma deixar o corpo, poderei mostrar o caminho dos Shinigamis.',[{label:'ENTENDI',run:close}]);}
+  else if(data.stage==='Lost Soul'||data.race==='Soul'){show('KISUKE URAHARA','Você deseja se tornar um Shinigami e proteger o equilíbrio espiritual?',[
+   {label:'SIM, QUERO SER SHINIGAMI',run:()=>{setRace('SoulReaper','Shinigami');data.stage='Shinigami';data.weapon='Zanpakutō';persist();rebuildPlayer();close();toast('URAHARA INICIOU SEU TREINAMENTO');}},
+   {label:'AINDA NÃO',run:close}
+  ]);}else show('KISUKE URAHARA','Seu caminho atual já foi escolhido.'); 
+ }else if(a.type==='tsukishima'){
+  if(data.race==='Human'||data.stage==='Lost Soul'||data.race==='Soul'){show('SHUKURO TSUKISHIMA','Você tem uma conexão especial com um objeto. Posso apresentar você à XCution. Deseja seguir esse caminho?',[
+   {label:'ENTRAR NA XCUTION',run:()=>{setRace('Fullbringer','Fullbringer iniciante');data.stage='Fullbringer iniciante';data.weapon='Objeto espiritual';data.fullbringHQ=true;persist();rebuildPlayer();close();show('XCUTION','Você recebeu um celular. Use o Quadro de Missões para acessar a sede e enfrentar Agent Harlock.',[{label:'ENTENDI',run:close}]);}},
+   {label:'RECUSAR',run:close}
+  ]);}else show('TSUKISHIMA','Seu caminho atual já foi escolhido.');
+ }else if(a.type==='gunther'){
+  if(data.race==='Human'||data.stage==='Lost Soul'||data.race==='Soul'){show('GUNTHER','Os Quincies usam Reishi e juram lealdade ao Wandenreich. Você aceita iniciar seu treinamento?',[
+   {label:'ACEITAR O CAMINHO QUINCY',run:()=>{setRace('Quincy','Quincy iniciante');data.stage='Quincy iniciante';data.weapon='Arco espiritual';data.huntProgress=0;persist();rebuildPlayer();close();show('TREINAMENTO QUINCY','Gunther orienta você a completar uma Hunt para provar seu domínio de Reishi. Volte após derrotar cinco Hollows.',[{label:'COMEÇAR',run:close}]);}},
+   {label:'QUERO SABER MAIS',run:()=>show('GUNTHER','Você aprenderá a controlar Reishi, criar projéteis espirituais e dominar técnicas próprias.',[{label:'VOLTAR',run:close}])}
+  ]);}else show('GUNTHER','Você já pertence a outro caminho.');
+ }else if(a.type==='board'){
+  const opts=[];
+  if(data.race==='Human'||data.race==='Soul'||data.race==='SoulReaper'||data.race==='Hollow'){
+   opts.push({label:'CAÇAR 3 HOLLOWS • 120 XP',run:()=>spawnWave(3)});
+   opts.push({label:'CAÇAR 5 HOLLOWS • 200 XP',run:()=>spawnWave(5)});
+  }
+  if(data.race==='Fullbringer' && !data.bossFlags.fullbring){opts.push({label:'XCUTION: ENFRENTAR AGENT HARLOCK',run:()=>startBoss('Harlock','Agent Harlock')});}
+  if(data.race==='Fullbringer' && data.bossFlags.fullbring && !data.bossFlags.twin){opts.push({label:'APARTAMENTO: ENFRENTAR SUA REFLEXÃO',run:()=>startBoss('Reflection','Sua Reflexão')});}
+  if(data.race==='Quincy' && !data.bossFlags.huntReady){opts.push({label:'INICIAR HUNT QUINCY (5 HOLLOWS)',run:()=>{data.huntProgress=1;spawnWave(5);persist();}});}
+  if(data.race==='Quincy' && data.bossFlags.huntReady && !data.bossFlags.schrift){opts.push({label:'PROVA DE SCHRIFT',run:()=>startBoss('SchriftTrial','Prova Quincy')});}
+  if(data.race==='Quincy' && data.bossFlags.schrift && !data.bossFlags.vollstandig){opts.push({label:'DESAFIO VOLLSTÄNDIG',run:()=>startBoss('VollstandigTrial','Desafio Vollständig')});}
+  if(data.race==='SoulReaper' && data.awakened && !data.bossFlags.bankai && data.level>=15){opts.push({label:'DESAFIO BANKAI • ESPÍRITO INTERIOR',run:()=>startBoss('BankaiSpirit','Espírito Interior')});}
+  if(data.race==='Hollow' && ['Menos','Adjuchas','Vasto Lorde'].includes(data.stage)){opts.push({label:'REMOVER A MÁSCARA E TORNAR-SE ARRANCAR',run:()=>{data.stage='Arrancar';data.weapon='Lâmina Arrancar';data.awakened=true;data.form=false;persist();rebuildPlayer();toast('VOCÊ SE TORNOU ARRANCAR');}});}
+  if(data.race==='Hollow' && data.stage==='Arrancar' && !data.bossFlags.resurrection){opts.push({label:'DESAFIO RESURRECTION',run:()=>startBoss('HollowPrince','Hollow Prince')});}
+  if(data.race==='Hollow' && data.bossFlags.resurrection && !data.bossFlags.secondEtapa){opts.push({label:'DESAFIO SEGUNDA ETAPA',run:()=>startBoss('SecondEtapa','Segunda Etapa')});}
+  opts.push({label:'CANCELAR',run:close});show('QUADRO DE MISSÕES','Atividades e desafios disponíveis para seu caminho atual.',opts);
+ }else if(a.type==='trainer'){
+  show('TREINADOR','Treine um atributo por 25 moedas. Cada treino aumenta um atributo em 1 ponto.',Object.keys(data.stats).map(k=>({label:`TREINAR ${k.toUpperCase()} • ${data.stats[k]}`,run:()=>{if(data.money<25){toast('Dinheiro insuficiente');return;}data.money-=25;data.stats[k]++;if(k==='Vitality'){data.maxHp+=4;data.hp+=4;}persist();close();toast(k+' aumentado!');}})));
+ }else if(a.type==='portal'){
+  show('GUIA DE MUNDOS','Escolha um destino para explorar.',[
+   {label:'KARAKURA — CENTRO',run:()=>travel('Karakura',0,0)},
+   {label:'SOUL SOCIETY',run:()=>travel('Soul Society',0,0)},
+   {label:'HUECO MUNDO',run:()=>travel('Hueco Mundo',0,0)},
+   {label:'WANDENREICH',run:()=>travel('Wandenreich',0,0)}
+  ]);
+ }
+}
+function travel(world,x,z){data.world=world;persist();clearMobs();player.position.set(x,0,z+8);$('location').textContent=world.toUpperCase();if(world==='Hueco Mundo'){scene.background=new THREE.Color(0x25202e);scene.fog.color.set(0x25202e);for(let i=0;i<5;i++)makeMob('Hollow',(Math.random()-.5)*30,-12-Math.random()*25);}
+ else if(world==='Soul Society'){scene.background=new THREE.Color(0xaeb9c8);scene.fog.color.set(0xaeb9c8);}
+ else if(world==='Wandenreich'){scene.background=new THREE.Color(0x303b50);scene.fog.color.set(0x303b50);}
+ else{scene.background=new THREE.Color(0x8a9baa);scene.fog.color.set(0x8a9baa);}
+ close();toast('CHEGOU A '+world.toUpperCase());}
+function interact(){
+ let best=null,d=4.4;for(const a of actors){const n=a.g.position.distanceTo(player.position);if(n<d){best=a;d=n;}}
+ if(best){interactActor(best);return;}
+ const m=nearest(4);if(m){toast('Inimigo próximo');return;}
+ if(data.stage==='Lost Soul'){show('CORRENTE DA ALMA','A corrente que liga você ao corpo ainda está presa.',[
+ {label:'PUXAR A CORRENTE (TORNAR-SE HOLLOW)',run:removeChain},
+ {label:'CONTINUAR COMO ALMA',run:close}
+ ]);return;}
+ toast('Não há ninguém próximo para conversar.');
+}
+$('interact').onclick=interact;
+$('meditateBtn').onclick=()=>{
+ if(data.race!=='SoulReaper'){toast('Meditação especial disponível para Shinigamis.');return;}
+ if(data.awakened){show('MUNDO INTERIOR',`O espírito da sua Zanpakutō (${data.shikai||'poder desconhecido'}) observa você. Sua ligação está mais forte.`,[{label:'VOLTAR',run:close}]);return;}
+ show('MEDITAÇÃO',`Você fecha os olhos e entra no mundo interior. Seu espírito ${data.shikai?'('+data.shikai+') ':''}aguarda um desafio.`,[
+ {label:'ENFRENTAR O ESPÍRITO',run:()=>{close();const b=makeMob('Spirit',player.position.x+5,player.position.z-6,true);b.hp=220;b.max=220;toast('DERROTE O ESPÍRITO PARA DESPERTAR O SHIKAI');}},
+ {label:'CONVERSAR',run:()=>show('ESPÍRITO DA ZANPAKUTŌ','Você quer usar meu poder? Então mostre que consegue suportá-lo.',[{label:'VOU ME PREPARAR',run:close}])}
+ ]);
+};
+$('mapBtn').onclick=()=>interactActor(actors.find(a=>a.type==='portal'));
+$('questBtn').onclick=()=>interactActor(actors.find(a=>a.type==='board'));
+$('statsBtn').onclick=()=>show('ATRIBUTOS',Object.entries(data.stats).map(([k,v])=>`${k}: ${v}`).join('\n')+`\n\nClã: ${data.clan}\nExperiência: ${data.xp}`, [{label:'FECHAR',run:close}]);
+
+// Controles de teclado, joystick e câmera por toque.
+const keys={};addEventListener('keydown',e=>{keys[e.key.toLowerCase()]=true;if(e.key.toLowerCase()==='e')interact();if(e.key===' ')attack();if(e.key.toLowerCase()==='q')dash();if(e.key.toLowerCase()==='g')useForm();});
+addEventListener('keyup',e=>keys[e.key.toLowerCase()]=false);
+let joy={x:0,y:0},joyOn=false,yaw=0,pitch=.24,lookOn=false,lastX=0,lastY=0;
+const stick=$('stick'),nub=$('nub');
+stick.addEventListener('pointerdown',e=>{joyOn=true;stick.setPointerCapture(e.pointerId);moveJoy(e);});
+stick.addEventListener('pointermove',e=>{if(joyOn)moveJoy(e);});
+stick.addEventListener('pointerup',()=>{joyOn=false;joy={x:0,y:0};nub.style.transform='translate(0,0)';});
+function moveJoy(e){const r=stick.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2),len=Math.hypot(dx,dy),max=43,k=len>max?max/len:1;const x=dx*k,y=dy*k;joy={x:x/max,y:-y/max};nub.style.transform=`translate(${x}px,${y}px)`;}
+$('mobileLook').addEventListener('pointerdown',e=>{lookOn=true;lastX=e.clientX;lastY=e.clientY;$('mobileLook').setPointerCapture(e.pointerId);});
+$('mobileLook').addEventListener('pointermove',e=>{if(!lookOn)return;yaw-=(e.clientX-lastX)*.006;pitch=Math.max(-.1,Math.min(.85,pitch+(e.clientY-lastY)*.004));lastX=e.clientX;lastY=e.clientY;});
+$('mobileLook').addEventListener('pointerup',()=>lookOn=false);
+let clock=new THREE.Clock(),walk=0;
+function animate(){
+ requestAnimationFrame(animate);const dt=Math.min(clock.getDelta(),.04);
+ const f=(keys.w||keys.arrowup?1:0)-(keys.s||keys.arrowdown?1:0)+joy.y;
+ const s=(keys.d||keys.arrowright?1:0)-(keys.a||keys.arrowleft?1:0)+joy.x;
+ const v=new THREE.Vector3(s,0,f);if(v.length()>1)v.normalize();
+ if(v.length()>.05){const angle=Math.atan2(v.x,v.z)+yaw;player.rotation.y=angle;player.position.x+=Math.sin(angle)*5.4*dt;player.position.z+=Math.cos(angle)*5.4*dt;walk+=dt*9;bodyParts.legs[0].rotation.x=Math.sin(walk)*.55;bodyParts.legs[1].rotation.x=-Math.sin(walk)*.55;bodyParts.arms[0].rotation.x=-Math.sin(walk)*.3;if(!data.form)bodyParts.arms[1].rotation.x=Math.sin(walk)*.3;}
+ else{bodyParts.legs.forEach(l=>l.rotation.x*=.82);bodyParts.arms.forEach(a=>a.rotation.x*=.82);}
+ player.position.x=THREE.MathUtils.clamp(player.position.x,-85,85);player.position.z=THREE.MathUtils.clamp(player.position.z,-85,85);
+ for(const m of [...mobs]){const dir=new THREE.Vector3().subVectors(player.position,m.g.position);dir.y=0;const dist=dir.length();if(dist>1.7){dir.normalize();m.g.position.addScaledVector(dir,(m.boss?2.1:1.45)*dt);m.g.lookAt(player.position.x,0,player.position.z);}else{m.cd+=dt;if(m.cd>1.35){m.cd=0;const damage=m.boss?10:5;data.hp=Math.max(0,data.hp-(performance.now()<shieldUntil?damage*.35:damage));if(data.hp<=0){if(data.race==='Human'){dieAsHuman();}else{data.hp=data.maxHp;player.position.set(0,0,10);toast('VOCÊ FOI DERROTADO • RETORNOU AO PONTO DE INÍCIO');persist();}}updateUI();}}}
+ const target=new THREE.Vector3(player.position.x-Math.sin(yaw)*9,player.position.y+3.8+pitch*3,player.position.z-Math.cos(yaw)*9);camera.position.lerp(target,.13);camera.lookAt(player.position.x,player.position.y+1.35,player.position.z);
+ renderer.render(scene,camera);
+}
+addEventListener('resize',()=>{camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);});
+updateUI();animate();
+</script>
+</body>
+</html>
